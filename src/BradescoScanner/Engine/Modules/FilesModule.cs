@@ -40,6 +40,7 @@ public sealed class FilesModule : IScanModule
                 if (!seen.Add(path)) continue;
                 inspected++;
                 ctx.FileInspected();
+                if (inspected % 750 == 0) ctx.Status(Name, $"{inspected:N0} arquivos examinados...");
                 Inspect(ctx, path);
             }
             if (inspected >= limit) break;
@@ -101,9 +102,12 @@ public sealed class FilesModule : IScanModule
             int read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
             bool mz = read >= 2 && bytes[0] == 0x4D && bytes[1] == 0x5A;
             bool zip = read >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 3 && bytes[3] == 4;
-            if (Disguised.Contains(ext) && (mz || zip))
+            bool extensionMismatch = Disguised.Contains(ext) &&
+                (mz || (zip && !ext.Equals(".docx", StringComparison.OrdinalIgnoreCase)));
+            if (extensionMismatch)
                 ctx.Add("Arquivos e ofuscação", Severity.Medium, "Assinatura incompatível com extensão",
-                    $"Arquivo {name} começa com {(mz ? "MZ/PE" : "PK/ZIP")}. ZIP pode ser formato válido de documento.",
+                    $"Arquivo {name} começa com {(mz ? "MZ/PE" : "PK/ZIP")}. " +
+                    "Correlacione conteúdo, extensão real e procedência.",
                     path, true);
             double entropy = ctx.FullScan && Binaries.Contains(ext) ? Entropy(bytes.AsSpan(0, read)) : 0;
             bool highEntropy = ctx.FullScan && entropy >= 7.2;
@@ -121,6 +125,36 @@ public sealed class FilesModule : IScanModule
                 if (Indicators.ContainsAny(name, PackerNames, out var marker))
                     ctx.Add("Arquivos e ofuscação", Severity.Medium, "Nome sugere empacotador",
                         $"Marcador={marker} em {name}; necessária análise do PE.", path, true);
+                if (nameHit || highEntropy)
+                {
+                    try
+                    {
+                        foreach (var signal in BradescoScanner.Native.PeInspector.Analyze(path).Take(12))
+                            ctx.Add("Arquivos e ofuscação", Severity.Medium, "Seção PE exige revisão",
+                                $"Seção={signal.Section}; entropia={signal.Entropy:F2}/8; " +
+                                $"tamanho={signal.RawSize:N0}; nome de packer={signal.KnownPackerName}. " +
+                                "Entropia elevada isoladamente não confirma crypter.", path);
+                    }
+                    catch (Exception e) when (e is IOException or BadImageFormatException or ArgumentException)
+                    { /* Nem todo arquivo com extensão binária é um PE válido. */ }
+                }
+            }
+            if (nameHit || extensionMismatch || highEntropy)
+            {
+                foreach (var streamInfo in BradescoScanner.Native.AlternateDataStreams.Enumerate(path))
+                {
+                    if (streamInfo.Name.Equals(":Zone.Identifier:$DATA", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string? origin = BradescoScanner.Native.AlternateDataStreams.ReadDownloadOrigin(path);
+                        if (origin is not null)
+                            ctx.Add("Arquivos e ofuscação", Severity.Info, "Origem de download preservada",
+                                $"{name}; {origin} (Zone.Identifier).", path);
+                    }
+                    else
+                        ctx.Add("Arquivos e ofuscação", Severity.Medium, "Fluxo NTFS alternativo encontrado",
+                            $"{name}; ADS={streamInfo.Name}; bytes={streamInfo.Size:N0}. " +
+                            "ADS pode ter uso legítimo; verifique o conteúdo manualmente.", path);
+                }
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { /* Arquivo em uso ou inacessível. */ }

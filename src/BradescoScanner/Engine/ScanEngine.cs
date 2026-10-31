@@ -8,6 +8,7 @@ public sealed class ScanEngine
     private readonly IScanModule[] _modules =
     [
         new ServicesAndEventsModule(),
+        new DefenderEventsModule(),
         new ArtifactModule(),
         new FilesModule(),
         new FastFlagModule(),
@@ -26,6 +27,7 @@ public sealed class ScanEngine
         var context = new ScanContext(progress, full, start);
         using var concurrency = new SemaphoreSlim(full ? 3 : 2);
         var selected = _modules.Where(m => full || !m.FullOnly).ToArray();
+        int completed = 0;
         var tasks = selected.Select(async module =>
         {
             await concurrency.WaitAsync(cancellationToken);
@@ -33,7 +35,6 @@ public sealed class ScanEngine
             {
                 context.Status(module.Name, "Iniciando módulo");
                 await Task.Run(() => module.ScanAsync(context, cancellationToken), cancellationToken);
-                context.Status(module.Name, "Concluído");
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception e)
@@ -41,12 +42,26 @@ public sealed class ScanEngine
                 context.Add(module.Name, Severity.Info, "Módulo parcialmente indisponível",
                     $"{e.GetType().Name}: {e.Message}");
             }
-            finally { concurrency.Release(); }
+            finally
+            {
+                int count = Interlocked.Increment(ref completed);
+                progress.Report(new ScanProgress(module.Name, "Concluído", null, count, selected.Length));
+                concurrency.Release();
+            }
         });
 
         bool complete = true;
         try { await Task.WhenAll(tasks); }
         catch (OperationCanceledException) { complete = false; }
+        if (complete)
+        {
+            try
+            {
+                CorrelationEngine.Analyze(context, cancellationToken);
+                CustomRules.Apply(context, cancellationToken);
+            }
+            catch (OperationCanceledException) { complete = false; }
+        }
         var findings = context.Findings.OrderByDescending(f => f.Timestamp).ToArray();
         var baselineSet = baseline?.Findings.Select(Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int changes = baselineSet is null ? 0 : findings.Count(f => !baselineSet.Contains(Key(f)));

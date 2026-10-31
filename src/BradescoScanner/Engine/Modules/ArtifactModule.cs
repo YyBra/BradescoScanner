@@ -14,6 +14,7 @@ public sealed class ArtifactModule : IScanModule
         ReadUserAssist(context, ct);
         ReadPrefetch(context, ct);
         ReadMuiCache(context, ct);
+        ReadCompatibilityAssistant(context, ct);
         return Task.CompletedTask;
     }
 
@@ -98,6 +99,16 @@ public sealed class ArtifactModule : IScanModule
         string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Prefetch");
         try
         {
+            using var config = Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters");
+            if (config?.GetValue("EnablePrefetcher") is int mode && mode == 0)
+                ctx.Add(Name, Severity.Medium, "Prefetch desativado por configuração",
+                    "EnablePrefetcher=0. Pode resultar de manutenção, imagem do Windows ou otimização; não confirma ocultação.");
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException)
+        { ctx.Add(Name, Severity.Info, "Configuração Prefetch inacessível", e.Message); }
+        try
+        {
             if (!Directory.Exists(folder))
             {
                 ctx.Add(Name, Severity.Info, "Prefetch não encontrado", folder);
@@ -144,4 +155,31 @@ public sealed class ArtifactModule : IScanModule
     private static string Rot13(string text) => new(text.Select(c =>
         c is >= 'A' and <= 'Z' ? (char)('A' + (c - 'A' + 13) % 26) :
         c is >= 'a' and <= 'z' ? (char)('a' + (c - 'a' + 13) % 26) : c).ToArray());
+
+    private void ReadCompatibilityAssistant(ScanContext ctx, CancellationToken ct)
+    {
+        const string prefix = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant";
+        foreach (string subPath in new[] { "Store", "Persisted" })
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(prefix + @"\" + subPath);
+                if (key is null) continue;
+                int total = 0;
+                foreach (string entry in key.GetValueNames())
+                {
+                    ct.ThrowIfCancellationRequested();
+                    total++;
+                    if (Indicators.ContainsAny(entry, Indicators.Executors.Concat(Indicators.Macros), out var term))
+                        ctx.Add(Name, Severity.Medium, "PCA: referência a executável a revisar",
+                            $"Chave={subPath}; termo={term}; registro={entry}. PCA não fornece aqui execução/hora confirmada.");
+                }
+                ctx.Add(Name, Severity.Info, "PCA Compatibility Assistant consultado",
+                    $"Chave={subPath}; {total} valores enumerados.");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+            { ctx.Add(Name, Severity.Info, "PCA inacessível", e.Message); }
+        }
+    }
 }

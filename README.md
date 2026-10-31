@@ -1,8 +1,18 @@
-# Bradesco Scanner PC — Final Edition
+# Bradesco Scanner PC — Final Edition 2.0
 
 Aplicativo desktop Windows x64 para **triagem forense local, somente leitura** em auditorias autorizadas de ScreenShare. Interface WPF em preto/vermelho, motor de varredura assíncrono, evidências em tabela filtrável e exportação JSON/CSV/HTML.
 
-> **Importante:** esta é uma primeira implementação executável, não um produto forense certificado. Um alerta indica algo a conferir, **não** comprova cheat, injeção ou bypass. Nenhum scanner garante ausência de falsos positivos.
+> **Importante:** aplicativo de triagem forense experimental, não um produto certificado. Um alerta indica algo a conferir, **não** comprova cheat, injeção ou bypass. Nenhum scanner garante ausência de falsos positivos.
+
+## O que mudou na 2.0
+
+- Interface WPF redesenhada: painéis com cantos arredondados, ações claras, estados de varredura, tabela virtualizada e **inspetor de evidências** com fonte, horário, descrição, caminho e SHA-256.
+- **Correlações conservadoras** entre fontes de arquivo, execução e memória: só correlaciona nomes encontrados em pelo menos duas fontes distintas. Não presume identidade de arquivos nem autoria.
+- Análise de **ADS do NTFS e Zone.Identifier** em arquivos relevantes, mostrando domínio de origem sem incluir a URL inteira.
+- Inspeção de seções **PE** com nomes típicos de packers e estimativa de entropia; sem declarar crypter por entropia isolada.
+- Leitura de eventos **1116, 1117, 5001 e 5007 do Microsoft Defender**, com janela de 24 horas e classificação contextual.
+- Novos indicadores de execução no **PCA Compatibility Assistant**, configuração de Prefetch e inventário de módulos carregados em processos-alvo.
+- Regras comunitárias locais opcionais, com correspondência textual e sem executar scripts.
 
 ## Como compilar e obter o EXE
 
@@ -16,7 +26,7 @@ Aplicativo desktop Windows x64 para **triagem forense local, somente leitura** e
    ```
 
 4. Execute `dist\BradescoScanner.exe`, aprove a elevação UAC e use o código local `5653`.
-5. **Rápido** examina serviços/EventLog, histórico BAM/UserAssist/Prefetch/MuiCache, pastas principais, processos-alvo e FastFlags. **Completo** acrescenta USN Journal, mais arquivos/memória, USB, WMI, Defender, firewall e rede.
+5. **Rápido** examina serviços/EventLog, eventos Defender, histórico BAM/UserAssist/Prefetch/MuiCache/PCA, pastas principais, processos-alvo e FastFlags. **Completo** acrescenta USN Journal, inspeção PE ampliada, USB, WMI, firewall e rede.
 6. Clique em **EXPORTAR**. Os arquivos de relatório ficam em `%USERPROFILE%\Documents\BradescoScanner\auditorias` (ou na pasta Documentos redirecionada pelo Windows).
 
 ### Publicar no GitHub e gerar releases automáticos
@@ -59,20 +69,36 @@ Bradesco-Scanner-PC/
 | Serviços e eventos | Estados de EventLog, SysMain, DPS, PcaSvc, DiagTrack; IDs 1102, 104, 4688, 4103, 4104, varredura reversa limitada à janela de 24h; leitura de `ConsoleHost_history.txt` sem timestamps por linha. |
 | Memória | `OpenProcess`, `VirtualQueryEx`, `ReadProcessMemory`; busca ASCII/UTF-16 por Boyer–Moore–Horspool em processos de jogos selecionados, com teto de leitura e análise de regiões privadas executáveis. |
 | NTFS USN | `FSCTL_QUERY_USN_JOURNAL`, `FSCTL_READ_USN_JOURNAL`, parser `USN_RECORD_V2`; exclusões/renomeações de nomes `.pf/.exe/.dll/.log`, últimos registros pesquisados. Compara `JournalId` **entre scans desta sessão**. |
-| Histórico | BAM com FILETIME, UserAssist ROT13 com FILETIME se compatível, Prefetch por nome e modificação, MuiCache. |
-| Arquivos | Pesquisa limitada nas pastas do usuário, identificação MZ/ZIP disfarçados, RTLO, datas no futuro, amostras de entropia; SHA-256 de arquivos selecionados. |
+| Histórico | BAM com FILETIME, UserAssist ROT13 com FILETIME se compatível, Prefetch por nome/modificação, MuiCache e entradas de PCA. |
+| Arquivos | Busca limitada, identificação MZ/ZIP disfarçados, RTLO, datas no futuro, ADS/Zone.Identifier em candidatos, entropia e seções PE; SHA-256 selecionado. |
 | Assinatura | `WinVerifyTrust` em modo offline, com política de cache; resultados Microsoft/Discord válidos com assunto identificável não são marcados pelas regras de nome/entropia. |
 | Flags | Inspeciona `ClientAppSettings.json` dos launchers conhecidos e compara mudanças de configuração **entre scans**. |
 | USB e macro | Nomes de ferramentas nos artefatos; USBSTOR e unidades USB conectadas via WMI. |
 | Rede | Hosts, proxy/PAC, regras do Firewall, exclusões Defender, `CommandLineEventConsumer` da WMI. |
 | Kernel e drivers | Inventário de serviços de driver via WMI e indicação de `testsigning`/`nointegritychecks` via BCD; não é detector confiável de BYOVD. |
 | Ferramentas externas | Identifica e calcula SHA-256 de executáveis opcionais presentes em `tools/`. Não executa binários de origem desconhecida automaticamente. |
+| Eventos Defender | Detecções 1116/1117, proteção em tempo real desativada 5001 e mudança de configuração 5007. |
+| Correlação | Cruza nomes de executáveis em duas ou mais fontes independentes para orientar a revisão. |
+| Regras locais | Correspondências textuais opcionais em `%APPDATA%\BradescoScanner\rules.json`, máximo de 100 regras. |
 | Relatório | JSON bruto estruturado, CSV escapado e HTML com busca local e escape de evidência. |
+
+### Regras próprias de indicadores
+
+Opcionalmente, crie `%APPDATA%\BradescoScanner\rules.json` com conteúdo semelhante a:
+
+```json
+[
+  {"id": "EXEMPLO_COMUNIDADE", "keyword": "exemplo-loader"},
+  {"id": "REVISAR_MACRO", "keyword": "macro-de-teste"}
+]
+```
+
+As regras procuram correspondências nos registros já coletados, com limite de 100 regras e 8 achados por regra. Não executam scripts e não transformam correspondência em confirmação automática.
 
 ## Limitações declaradas
 
-- **Não implementa** confirmação de process hollowing, detecção de threads suspensas em `svchost`, enumeração de start address de threads, inspeção nativa profunda do kernel, detecção de BYOVD ou varredura binária de seções PE.
-- **Não implementa** monitor contínuo a cada 2 s, identificação confiável de `uninject`, reconstrução integral de caminhos USN, parsing nativo completo de Amcache/ShimCache, SRUM ou dados de exclusão de registros, leitura de ADS/Zone.Identifier, nem suporte integrado ao índice Everything. Ausência desses achados **não** significa que a técnica foi descartada.
+- **Não implementa** confirmação de process hollowing, detecção de threads suspensas em `svchost`, enumeração de start address de threads, inspeção profunda do kernel ou detecção de BYOVD. A análise de PE é limitada a cabeçalhos/seções e amostras de entropia.
+- **Não implementa** monitor contínuo a cada 2 s, identificação confiável de `uninject`, reconstrução integral de caminhos USN, parsing completo de Amcache/ShimCache/SRUM, recuperação de arquivos apagados ou suporte ao índice Everything. Ausência desses achados **não** significa que a técnica foi descartada.
 - Eventos do Windows dependem de política de auditoria e retenção prévia. Registros que não existem não podem ser reconstruídos só pelo scanner.
 - O modo completo limita arquivos indexados (40.000), regiões/memória lidas e batches USN para evitar varreduras intermináveis; há possibilidade de omissões.
 - A entropia é calculada em amostra, não comprova packer; nome de executável ou macro não comprova uso indevido.

@@ -14,7 +14,8 @@ public sealed record Finding(
     public string Level => Severity.ToString().ToUpperInvariant();
 }
 
-public sealed record ScanProgress(string Module, string Message, Finding? Finding = null);
+public sealed record ScanProgress(string Module, string Message, Finding? Finding = null,
+    int? CompletedModules = null, int? TotalModules = null);
 
 public sealed record ScanReport(
     string Application,
