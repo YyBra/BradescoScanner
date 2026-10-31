@@ -171,7 +171,9 @@ public partial class MainWindow : Window
 
     private void OpenLocation_Click(object sender, RoutedEventArgs e)
     {
-        if (FindingsGrid.SelectedItem is not Finding { Path: { } path } || !File.Exists(path)) return;
+        if (FindingsGrid.SelectedItem is not Finding finding) return;
+        string? path = finding.Path;
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
         Process.Start(new ProcessStartInfo("explorer.exe") { UseShellExecute = true, ArgumentList = { "/select,", path } });
     }
 

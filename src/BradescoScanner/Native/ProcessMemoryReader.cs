@@ -73,7 +73,8 @@ public static class ProcessMemoryReader
             for (ulong offset = 0; offset < length && total < maxBytes;)
             {
                 ct.ThrowIfCancellationRequested();
-                int wanted = (int)Math.Min(chunk.Length - 512, Math.Min(length - offset, (ulong)(maxBytes - total)));
+                int wanted = (int)Math.Min((ulong)(chunk.Length - 512),
+                    Math.Min(length - offset, (ulong)(maxBytes - total)));
                 if (wanted == 0) break;
                 if (!ReadProcessMemory(handle, unchecked((IntPtr)(long)(start + offset)), chunk,
                         (nuint)wanted, out var read) || read == 0)
