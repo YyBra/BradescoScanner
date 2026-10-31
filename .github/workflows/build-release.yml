@@ -1,0 +1,37 @@
+name: Build / Release Bradesco Scanner
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore
+        run: dotnet restore src/BradescoScanner/BradescoScanner.csproj
+      - name: Build (Release)
+        run: dotnet build src/BradescoScanner/BradescoScanner.csproj -c Release --no-restore
+      - name: Portable win-x64 single file
+        run: dotnet publish src/BradescoScanner/BradescoScanner.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path dist/BradescoScanner.exe -DestinationPath BradescoScanner-win-x64.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BradescoScanner-win-x64
+          path: BradescoScanner-win-x64.zip
+      - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: BradescoScanner-win-x64.zip

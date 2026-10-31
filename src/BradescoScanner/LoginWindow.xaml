@@ -1,0 +1,34 @@
+<Window x:Class="BradescoScanner.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bradesco Scanner | Acesso" WindowStyle="None" AllowsTransparency="True"
+        Height="410" Width="520" ResizeMode="NoResize" WindowStartupLocation="CenterScreen">
+  <Border Background="#0C0A0D" CornerRadius="16" BorderBrush="#662330" BorderThickness="1" Padding="36"
+          MouseLeftButtonDown="Border_MouseLeftButtonDown">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="20"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="30"/><RowDefinition Height="Auto"/><RowDefinition Height="16"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="18"/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+      <Button HorizontalAlignment="Right" VerticalAlignment="Top" Content="✕" Width="34" Height="30"
+              Padding="0" Click="Close_Click" />
+      <StackPanel Grid.Row="2">
+        <TextBlock FontSize="24" FontWeight="Bold"><Run Foreground="#FF2E43">● </Run>BRADESCO <Run Foreground="#FF2E43">SCANNER</Run></TextBlock>
+        <TextBlock Text="FINAL EDITION • PC FORENSICS" Foreground="#8B848E" FontSize="12" Margin="0,6"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4">
+        <TextBlock Text="AUTENTICAÇÃO LOCAL" Foreground="#C1B8C1" FontSize="11" FontWeight="Bold" Margin="0,0,0,10"/>
+        <PasswordBox x:Name="Password" Height="44" Background="#17171D" Foreground="White"
+                     BorderBrush="#63303C" Padding="10" KeyDown="Password_KeyDown" />
+      </StackPanel>
+      <TextBlock Grid.Row="6" x:Name="ErrorText" Foreground="#FF2E43" Height="22" FontSize="12"/>
+      <StackPanel Grid.Row="8">
+        <Button x:Name="AccessButton" Content="ACESSAR AUDITORIA" Background="#C61E34" Height="45" Margin="0"
+                Click="Access_Click"/>
+        <TextBlock Text="Uso autorizado • processamento local • sem transmissão automática"
+                   Foreground="#83808B" HorizontalAlignment="Center" Margin="0,12,0,0" FontSize="11"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>
