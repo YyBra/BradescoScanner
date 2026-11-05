@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace BradescoScanner.Native;
 
-public sealed record UsnEntry(DateTimeOffset When, string Name, uint Reason, long Usn);
+public sealed record UsnEntry(DateTimeOffset When, string Name, uint Reason, long Usn, uint Attributes);
 
 public static class UsnJournalReader
 {
@@ -94,6 +94,7 @@ public static class UsnJournalReader
                     long usn = BinaryPrimitives.ReadInt64LittleEndian(span[offsetUsn..]);
                     long fileTime = BinaryPrimitives.ReadInt64LittleEndian(span[offsetDate..]);
                     uint reason = BinaryPrimitives.ReadUInt32LittleEndian(span[offsetReason..]);
+                    uint attributes = BinaryPrimitives.ReadUInt32LittleEndian(span[(major == 2 ? 52 : 68)..]);
                     ushort nameBytes = BinaryPrimitives.ReadUInt16LittleEndian(span[offsetLength..]);
                     ushort nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(span[offsetName..]);
                     if (nameOffset >= (major == 2 ? 60 : 76) && nameOffset + nameBytes <= length && fileTime > 0)
@@ -104,7 +105,7 @@ public static class UsnJournalReader
                             if (when >= since)
                             {
                                 string name = System.Text.Encoding.Unicode.GetString(span.Slice(nameOffset, nameBytes));
-                                items.Add(new UsnEntry(when, name, reason, usn));
+                                items.Add(new UsnEntry(when, name, reason, usn, attributes));
                             }
                         }
                         catch (ArgumentOutOfRangeException) { /* Registro inválido: ignora. */ }

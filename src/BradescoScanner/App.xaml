@@ -7,7 +7,7 @@
     <SolidColorBrush x:Key="Surface" Color="#121621"/>
     <SolidColorBrush x:Key="SurfaceRaised" Color="#191D2A"/>
     <SolidColorBrush x:Key="BorderBrush" Color="#292E3D"/>
-    <SolidColorBrush x:Key="Accent" Color="#EF3658"/>
+    <SolidColorBrush x:Key="Accent" Color="#E84361"/>
     <SolidColorBrush x:Key="AccentSoft" Color="#351824"/>
     <SolidColorBrush x:Key="Muted" Color="#89909F"/>
     <SolidColorBrush x:Key="Text" Color="#F5F5F8"/>
@@ -35,7 +35,7 @@
             <Border x:Name="Outer" Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="11" Padding="{TemplateBinding Padding}">
+                    CornerRadius="13" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>

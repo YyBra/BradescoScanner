@@ -1,4 +1,4 @@
-# Bradesco Scanner PC — Final Edition 2.1
+# Bradesco Scanner PC — Final Edition 2.2
 
 Aplicativo desktop Windows x64 para **triagem forense local, somente leitura** em auditorias autorizadas de ScreenShare. Interface WPF em preto/vermelho, motor de varredura assíncrono, evidências em tabela filtrável e exportação JSON/CSV/HTML.
 
@@ -131,3 +131,12 @@ Desenvolvimento e investigação devem ocorrer com consentimento informado, espe
 - Faz inventário de metadados recentes em LNK, JumpLists, WER e CrashDumps (não faz parsing interno desses formatos).
 - Suporta cabeçalhos de registros NTFS USN v2 e v3, conforme documentação Microsoft, e amplia as razões de alterações a revisar.
 - Não implementa captura oculta de tela, exportação sem consentimento, ou vereditos automáticos de trapaça.
+
+
+## Versão 2.2: UI nativa e categorias
+
+- Mantém o desenho funcional da v2, com pequenos arredondamentos, símbolo vetorial de olho no próprio WPF e uma linha animada discreta na barra de título (sem imagens geradas ou dados simulados).
+- **ESCANEAR CATEGORIA** executa só os módulos associados à página atual. Na Visão geral, examina somente um conjunto rápido de fontes; em Processos e memória, somente processos/memória e FastFlags, e assim por diante.
+- **ESCANEAR TUDO** executa todos os módulos, incluindo os mais demorados, independentemente da página aberta.
+- Monitoramento de arquivo FastFlag registra **adições e remoções entre duas varreduras**, mas não atribui automaticamente causa a uma injeção em RAM.
+- Leitura do USN Journal exibe renomeações e metadados de diretório quando esses registros estão disponíveis. Não reconstrói os caminhos e não presume intenção.

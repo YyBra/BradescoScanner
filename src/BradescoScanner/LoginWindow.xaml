@@ -49,7 +49,14 @@
         <Grid>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Border Background="#E63253" Width="31" Height="31" CornerRadius="9" Margin="0,0,12,0">
-              <TextBlock Text="◈" FontSize="20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Viewbox Width="24" Height="23" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Grid Width="50" Height="34">
+                <Path Data="M3,17 Q24,-1 47,17 Q24,34 3,17" Fill="#F7F3F6"/>
+                <Ellipse Width="20" Height="20" Fill="#FDBF4C" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Ellipse Width="9" Height="13" Fill="#15131B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Path Data="M3,16 Q24,0 47,16" Stroke="#14131B" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+              </Grid>
+            </Viewbox>
             </Border>
             <StackPanel>
               <TextBlock FontWeight="Bold" FontSize="14" Foreground="#F5F4F8">BRADESCO <Run Foreground="#FF5372">SCANNER</Run></TextBlock>

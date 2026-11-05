@@ -24,12 +24,15 @@ public sealed class ScanEngine
     ];
 
     public async Task<ScanReport> RunAsync(bool full, IProgress<ScanProgress> progress,
-        ScanReport? baseline, CancellationToken cancellationToken)
+        ScanReport? baseline, CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? moduleNames = null)
     {
         var start = DateTimeOffset.Now;
         var context = new ScanContext(progress, full, start);
         using var concurrency = new SemaphoreSlim(full ? 3 : 2);
-        var selected = _modules.Where(m => full || !m.FullOnly).ToArray();
+        var selected = _modules.Where(m => moduleNames is not null
+            ? moduleNames.Contains(m.Name)
+            : full || !m.FullOnly).ToArray();
         int completed = 0;
         var tasks = selected.Select(async module =>
         {

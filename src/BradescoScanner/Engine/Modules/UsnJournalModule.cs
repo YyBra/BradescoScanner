@@ -39,7 +39,19 @@ public sealed class UsnJournalModule : IScanModule
                     const uint overwrite = 0x00000001;
                     const uint truncate = 0x00000004;
                     const uint basicInfo = 0x00008000;
+                    const uint directoryAttribute = 0x00000010;
                     if ((entry.Reason & (deletion | renameOld | renameNew | overwrite | truncate | basicInfo)) == 0) continue;
+                    if ((entry.Attributes & directoryAttribute) != 0)
+                    {
+                        if ((entry.Reason & (renameOld | renameNew)) != 0)
+                            context.Add(Name, Severity.Medium, "Pasta renomeada no NTFS (revisar)",
+                                $"{entry.When:O}; nome={entry.Name}; reason=0x{entry.Reason:X8}; USN={entry.Usn}. " +
+                                "Registro de renomeação sem reconstrução do caminho completo; não prova ocultação.");
+                        else if ((entry.Reason & (deletion | basicInfo)) != 0)
+                            context.Add(Name, Severity.Info, "Metadados de pasta modificados",
+                                $"{entry.When:O}; pasta={entry.Name}; reason=0x{entry.Reason:X8}; USN={entry.Usn}.");
+                        continue;
+                    }
                     string extension = Path.GetExtension(entry.Name).ToLowerInvariant();
                     if (extension is not (".pf" or ".exe" or ".dll" or ".log")) continue;
                     context.Add(Name, Severity.Medium, "Alteração relevante no journal",

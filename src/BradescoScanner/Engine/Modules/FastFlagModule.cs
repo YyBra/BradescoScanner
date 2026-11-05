@@ -59,6 +59,9 @@ public sealed class FastFlagModule : IScanModule
                 {
                     if (Baselines.TryGetValue(path, out var previous))
                     {
+                        foreach (string added in keys.Except(previous).Take(60))
+                            ctx.Add(Name, Severity.Medium, "FastFlag adicionada/modificada entre scans",
+                                $"Configuração atual: {added}. Comparação de arquivo, não prova injeção na RAM.", path);
                         foreach (string removed in previous.Except(keys).Take(60))
                             ctx.Add(Name, Severity.Medium, "FastFlag modificada/removida entre scans",
                                 $"Configuração anterior: {removed}. Comparação do arquivo, não evidência de injeção em RAM.", path);

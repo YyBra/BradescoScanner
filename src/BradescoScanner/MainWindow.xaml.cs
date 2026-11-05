@@ -20,23 +20,40 @@ public partial class MainWindow : Window
 {
     private static readonly string[] PageTitles =
     [
-        "Visão geral", "Processos e memória", "Histórico de execução",
-        "Integridade e bypass", "Arquivos e NTFS", "Macros e USB",
-        "Rede e persistência", "Kernel e drivers", "Ferramentas externas", "Relatórios"
+        "Visão geral", "Processos e memória", "Executores e arquivos", "Rastros de execução",
+        "USN e pastas", "Integridade e bypass", "Ofuscação e scripts", "Macros e USB",
+        "Rede e persistência", "Kernel e drivers", "Parecer técnico", "Webhook", "Relatórios"
     ];
     private static readonly string[] PageDescriptions =
     [
-        "Uma visão clara do que merece atenção no computador.",
-        "Regiões de memória, indicadores em execução e configurações do jogo.",
-        "Prefetch, BAM, UserAssist e outros rastros que o Windows registra.",
-        "Serviços, registros e modificações que exigem contexto.",
-        "Metadados NTFS, arquivos disfarçados e mudanças recentes.",
-        "Histórico de dispositivos e ferramentas de automação.",
-        "Persistência, hosts, proxy, firewall e indicadores WMI.",
-        "Inventário de drivers e configurações de inicialização.",
-        "Ferramentas locais opcionais para inspeção assistida.",
-        "Resultados estruturados e exportação para revisão."
+        "Um resumo do que merece revisão no computador.",
+        "Memória de jogos, módulos carregados e configurações.",
+        "Indicadores em nomes, arquivos e rastros: sem acusações automáticas.",
+        "BAM, Prefetch, UserAssist, PCA e arquivos recentes.",
+        "Alterações de arquivos, renomeações e histórico NTFS.",
+        "Serviços, eventos e mudanças de configuração.",
+        "Análise PE, streams NTFS e scripts locais.",
+        "Dispositivos USB e ferramentas de automação.",
+        "Hosts, proxy, firewall e persistência WMI.",
+        "Drivers e configuração de inicialização do Windows.",
+        "Interpretação local contextual, sem envio à nuvem.",
+        "Envio manual de relatórios para seu Discord.",
+        "Exportação de evidências estruturadas."
     ];
+
+    private readonly IReadOnlyDictionary<int, string[]> _categoryModules = new Dictionary<int, string[]>
+    {
+        [0] = ["Serviços e EventLog", "Rastros de execução", "Processos e memória"],
+        [1] = ["Processos e memória", "FastFlags e configurações"],
+        [2] = ["Arquivos e ofuscação", "Rastros de execução", "Processos e memória"],
+        [3] = ["Rastros de execução", "PCA: arquivos de execução", "Atividades recentes e falhas"],
+        [4] = ["USN Journal", "Arquivos e ofuscação"],
+        [5] = ["Serviços e EventLog", "Antivírus e integridade", "USN Journal"],
+        [6] = ["Arquivos e ofuscação", "Scripts e ofuscação"],
+        [7] = ["Macros e USB", "Rastros de execução"],
+        [8] = ["Rede e persistência"],
+        [9] = ["Kernel e drivers"]
+    };
 
     private readonly ScanEngine _engine = new();
     private readonly ObservableCollection<Finding> _findings = new();
@@ -81,7 +98,7 @@ public partial class MainWindow : Window
         catch (EntryPointNotFoundException) { }
     }
 
-    private async Task ScanAsync(bool full)
+    private async Task ScanAsync(bool full, IReadOnlyCollection<string>? moduleNames = null)
     {
         if (_scanCancellation is not null) return;
         _scanCancellation = new CancellationTokenSource();
@@ -90,7 +107,7 @@ public partial class MainWindow : Window
         UpdateCounters(0, 0, 0);
         ScanProgressBar.IsIndeterminate = true;
         CancelButton.IsEnabled = true;
-        ModeBadge.Text = full ? "●  ANÁLISE PROFUNDA EM ANDAMENTO" : "●  ANÁLISE RÁPIDA EM ANDAMENTO";
+        ModeBadge.Text = moduleNames is not null ? "●  ANALISANDO CATEGORIA" : "●  VARREDURA COMPLETA EM ANDAMENTO";
         StatusText.Text = "Preparando as fontes forenses...";
         var previous = _lastReport;
         var progress = new Progress<ScanProgress>(p =>
@@ -110,7 +127,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _lastReport = await _engine.RunAsync(full, progress, previous, _scanCancellation.Token);
+            _lastReport = await _engine.RunAsync(full, progress, previous, _scanCancellation.Token, moduleNames);
             _findings.Clear();
             foreach (Finding finding in _lastReport.Findings) _findings.Add(finding);
             UpdateCounters(_lastReport.FilesIndexed, _lastReport.EventsInspected, _lastReport.ChangesFromBaseline);
@@ -158,15 +175,17 @@ public partial class MainWindow : Window
         return _currentNav switch
         {
             1 => f.Module is "Processos e memória" or "FastFlags e configurações",
-            2 => f.Module is "Rastros de execução" or "Correlações",
-            3 => f.Module is "Serviços e EventLog" or "Antivírus e integridade" or "USN Journal",
+            2 => f.Module is "Arquivos e ofuscação" or "Processos e memória" or "Rastros de execução" or "Regras locais",
+            3 => f.Module is "Rastros de execução" or "PCA: arquivos de execução"
+                or "Atividades recentes e falhas" or "Correlações",
             4 => f.Module is "USN Journal" or "Arquivos e ofuscação",
-            5 => f.Module == "Macros e USB" || f.Title.Contains("macro", StringComparison.OrdinalIgnoreCase),
-            6 => f.Module == "Rede e persistência",
-            7 => f.Module == "Kernel e drivers",
-            8 => f.Module == "Ferramentas externas",
+            5 => f.Module is "Serviços e EventLog" or "Antivírus e integridade" or "USN Journal",
+            6 => f.Module is "Arquivos e ofuscação" or "Scripts e ofuscação",
+            7 => f.Module == "Macros e USB" || f.Title.Contains("macro", StringComparison.OrdinalIgnoreCase),
+            8 => f.Module == "Rede e persistência",
+            9 => f.Module == "Kernel e drivers",
             _ => true
-        };
+        }};
     }
 
     private void RefreshFilter()
@@ -184,10 +203,15 @@ public partial class MainWindow : Window
         SectionTitle.Text = PageTitles[_currentNav];
         SectionSubtitle.Text = PageDescriptions[_currentNav];
         RefreshFilter();
-        if (_currentNav == 8)
-            StatusText.Text = "Ferramentas de terceiros: inspeção assistida, sem execução automática.";
-        if (_currentNav == 9)
+        CategoryScanButton.IsEnabled = _categoryModules.ContainsKey(_currentNav);
+        if (_currentNav == 10)
+            StatusText.Text = "Clique no parecer técnico para resumir os últimos achados.";
+        else if (_currentNav == 11)
+            StatusText.Text = "O envio de relatórios ao Discord depende de confirmação explícita.";
+        else if (_currentNav == 12)
             StatusText.Text = "Use EXPORTAR para gerar JSON, CSV e HTML locais.";
+        else
+            StatusText.Text = "Categoria selecionada: " + PageTitles[_currentNav] + ".";
     }
 
     private static SolidColorBrush Brush(string hex) =>
@@ -236,7 +260,11 @@ public partial class MainWindow : Window
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => RefreshFilter();
     private void SeverityFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshFilter();
-    private async void QuickScan_Click(object sender, RoutedEventArgs e) => await ScanAsync(false);
+    private async void QuickScan_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_categoryModules.TryGetValue(_currentNav, out var modules)) return;
+        await ScanAsync(_currentNav != 0, modules);
+    }
     private async void FullScan_Click(object sender, RoutedEventArgs e) => await ScanAsync(true);
     private void Cancel_Click(object sender, RoutedEventArgs e) => _scanCancellation?.Cancel();
 
