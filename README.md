@@ -140,3 +140,10 @@ Desenvolvimento e investigação devem ocorrer com consentimento informado, espe
 - **ESCANEAR TUDO** executa todos os módulos, incluindo os mais demorados, independentemente da página aberta.
 - Monitoramento de arquivo FastFlag registra **adições e remoções entre duas varreduras**, mas não atribui automaticamente causa a uma injeção em RAM.
 - Leitura do USN Journal exibe renomeações e metadados de diretório quando esses registros estão disponíveis. Não reconstrói os caminhos e não presume intenção.
+
+
+### Parecer técnico e Discord na interface (v2.2)
+
+- Aba **Parecer técnico**: resumo local por regras, exibindo fontes e registros que precisam ser revisados; não utiliza IA remota nem envia dados do computador.
+- Aba **Webhook**: abre uma janela para inserir a URL do webhook, revisar o envio e confirmar manualmente. Envia resumo em embed; só envia o arquivo JSON completo se a caixa de anexo for marcada. URL não é salva em disco.
+- Não inclua webhooks privados ou senhas em commits públicos.

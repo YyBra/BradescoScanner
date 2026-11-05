@@ -185,7 +185,7 @@ public partial class MainWindow : Window
             8 => f.Module == "Rede e persistência",
             9 => f.Module == "Kernel e drivers",
             _ => true
-        }};
+        };
     }
 
     private void RefreshFilter()
@@ -212,6 +212,12 @@ public partial class MainWindow : Window
             StatusText.Text = "Use EXPORTAR para gerar JSON, CSV e HTML locais.";
         else
             StatusText.Text = "Categoria selecionada: " + PageTitles[_currentNav] + ".";
+        if (_currentNav == 10)
+            Dispatcher.BeginInvoke(new Action(() => new OpinionWindow(_lastReport) { Owner = this }.ShowDialog()),
+                DispatcherPriority.Background);
+        else if (_currentNav == 11)
+            Dispatcher.BeginInvoke(new Action(() => new WebhookWindow(_lastReport) { Owner = this }.ShowDialog()),
+                DispatcherPriority.Background);
     }
 
     private static SolidColorBrush Brush(string hex) =>
