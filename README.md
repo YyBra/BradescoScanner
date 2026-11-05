@@ -1,4 +1,4 @@
-# Bradesco Scanner PC — Final Edition 2.0
+# Bradesco Scanner PC — Final Edition 2.1
 
 Aplicativo desktop Windows x64 para **triagem forense local, somente leitura** em auditorias autorizadas de ScreenShare. Interface WPF em preto/vermelho, motor de varredura assíncrono, evidências em tabela filtrável e exportação JSON/CSV/HTML.
 
@@ -122,3 +122,12 @@ O programa **não instala serviço, driver, injetor ou gancho**, não altera con
 7. Exporte e abra HTML/CSV/JSON; confira texto com caracteres especiais e caminhos com espaços.
 
 Desenvolvimento e investigação devem ocorrer com consentimento informado, especialmente em ScreenShare.
+
+
+## Atualização 2.1
+
+- Acrescenta coleta dos arquivos PCA de execução quando presentes, com timestamp e caminho, respeitando permissões do Windows.
+- Examina scripts locais de modo estático e limitado, exigindo múltiplos indicadores antes de sinalizar revisão.
+- Faz inventário de metadados recentes em LNK, JumpLists, WER e CrashDumps (não faz parsing interno desses formatos).
+- Suporta cabeçalhos de registros NTFS USN v2 e v3, conforme documentação Microsoft, e amplia as razões de alterações a revisar.
+- Não implementa captura oculta de tela, exportação sem consentimento, ou vereditos automáticos de trapaça.

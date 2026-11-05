@@ -103,7 +103,7 @@
           <TextBlock Text="BRADESCO" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"/>
           <TextBlock Text=" SCANNER" FontWeight="Bold" Foreground="#FF5D7C" FontSize="13" VerticalAlignment="Center"/>
           <Border Background="#222431" CornerRadius="5" Padding="6,3" Margin="15,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="FINAL EDITION  2.0" FontSize="9" FontWeight="SemiBold" Foreground="#B1B5C2"/>
+            <TextBlock Text="FINAL EDITION  2.1" FontSize="9" FontWeight="SemiBold" Foreground="#B1B5C2"/>
           </Border>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

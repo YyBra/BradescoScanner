@@ -83,14 +83,20 @@ public static class UsnJournalReader
                 uint length = BinaryPrimitives.ReadUInt32LittleEndian(span);
                 if (length < 60 || offset + length > count) break;
                 ushort major = BinaryPrimitives.ReadUInt16LittleEndian(span[4..]);
-                if (major == 2)
+                if (major is 2 or 3)
                 {
-                    long usn = BinaryPrimitives.ReadInt64LittleEndian(span[24..]);
-                    long fileTime = BinaryPrimitives.ReadInt64LittleEndian(span[32..]);
-                    uint reason = BinaryPrimitives.ReadUInt32LittleEndian(span[40..]);
-                    ushort nameBytes = BinaryPrimitives.ReadUInt16LittleEndian(span[56..]);
-                    ushort nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(span[58..]);
-                    if (nameOffset >= 60 && nameOffset + nameBytes <= length && fileTime > 0)
+                    int offsetUsn = major == 2 ? 24 : 40;
+                    int offsetDate = major == 2 ? 32 : 48;
+                    int offsetReason = major == 2 ? 40 : 56;
+                    int offsetLength = major == 2 ? 56 : 72;
+                    int offsetName = major == 2 ? 58 : 74;
+                    if (length < (major == 2 ? 60u : 76u)) { offset += (int)length; continue; }
+                    long usn = BinaryPrimitives.ReadInt64LittleEndian(span[offsetUsn..]);
+                    long fileTime = BinaryPrimitives.ReadInt64LittleEndian(span[offsetDate..]);
+                    uint reason = BinaryPrimitives.ReadUInt32LittleEndian(span[offsetReason..]);
+                    ushort nameBytes = BinaryPrimitives.ReadUInt16LittleEndian(span[offsetLength..]);
+                    ushort nameOffset = BinaryPrimitives.ReadUInt16LittleEndian(span[offsetName..]);
+                    if (nameOffset >= (major == 2 ? 60 : 76) && nameOffset + nameBytes <= length && fileTime > 0)
                     {
                         try
                         {

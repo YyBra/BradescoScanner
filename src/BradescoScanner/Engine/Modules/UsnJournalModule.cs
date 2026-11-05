@@ -35,7 +35,11 @@ public sealed class UsnJournalModule : IScanModule
                     cancellationToken.ThrowIfCancellationRequested();
                     const uint deletion = 0x00000200;
                     const uint renameOld = 0x00001000;
-                    if ((entry.Reason & (deletion | renameOld)) == 0) continue;
+                    const uint renameNew = 0x00002000;
+                    const uint overwrite = 0x00000001;
+                    const uint truncate = 0x00000004;
+                    const uint basicInfo = 0x00008000;
+                    if ((entry.Reason & (deletion | renameOld | renameNew | overwrite | truncate | basicInfo)) == 0) continue;
                     string extension = Path.GetExtension(entry.Name).ToLowerInvariant();
                     if (extension is not (".pf" or ".exe" or ".dll" or ".log")) continue;
                     context.Add(Name, Severity.Medium, "Alteração relevante no journal",
